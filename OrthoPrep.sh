@@ -288,15 +288,22 @@ then
     do
         for subject in ${species_num}
         do
-            if [ "${run_mode}" == "custom" ]
+            blast_file="${prep_dir}/Blast${query}_${subject}.txt.gz"
+            is_empty=$(zcat ${blast_file})
+            if [ ! -z "${is_empty}" ]
             then
-                q_fasta=$(awk -v query="${query}"     'BEGIN{FS=": "}{if($1==query)  {print $2}}' ${prep_dir}/SpeciesIDs.txt)
-                s_fasta=$(awk -v subject="${subject}" 'BEGIN{FS=": "}{if($1==subject){print $2}}' ${prep_dir}/SpeciesIDs.txt)
-                short_frac=$(awk -v q="${q_fasta}" -v s="${s_fasta}" '{if((($1==q) && ($2==s)) || (($2==q)&&($1==s))){print $3}}' ${control_file})
-                long_frac=$(awk  -v q="${q_fasta}" -v s="${s_fasta}" '{if((($1==q) && ($2==s)) || (($2==q)&&($1==s))){print $4}}' ${control_file})
+            if [ "${run_mode}" == "custom" ]
+                then
+                    q_fasta=$(awk -v query="${query}"     'BEGIN{FS=": "}{if($1==query)  {print $2}}' ${prep_dir}/SpeciesIDs.txt)
+                    s_fasta=$(awk -v subject="${subject}" 'BEGIN{FS=": "}{if($1==subject){print $2}}' ${prep_dir}/SpeciesIDs.txt)
+                    short_frac=$(awk -v q="${q_fasta}" -v s="${s_fasta}" '{if((($1==q) && ($2==s)) || (($2==q)&&($1==s))){print $3}}' ${control_file})
+                    long_frac=$(awk  -v q="${q_fasta}" -v s="${s_fasta}" '{if((($1==q) && ($2==s)) || (($2==q)&&($1==s))){print $4}}' ${control_file})
+                fi
+                cur_bf_cmd="op_blast_filter.py ${prep_dir} ${query} ${subject} ${eff_len_file} ${short_frac} ${long_frac} > ${log_dir}/blast_filter_${query}_${subject}.log 2> ${log_dir}/blast_filter_${query}_${subject}.err"
+                blast_filter_cmd_list=$(echo -e "${blast_filter_cmd_list}\n${cur_bf_cmd}")
+            else
+                cp ${prep_dir}/Blast${query}_${subject}.txt.gz ${tmp_dir}            
             fi
-            cur_bf_cmd="op_blast_filter.py ${prep_dir} ${query} ${subject} ${eff_len_file} ${short_frac} ${long_frac} > ${log_dir}/blast_filter_${query}_${subject}.log 2> ${log_dir}/blast_filter_${query}_${subject}.err"
-            blast_filter_cmd_list=$(echo -e "${blast_filter_cmd_list}\n${cur_bf_cmd}")
         done
     done
     blast_filter_cmd_list=$(echo "${blast_filter_cmd_list}" | sort -V | uniq | grep -v ^$ | grep .)
