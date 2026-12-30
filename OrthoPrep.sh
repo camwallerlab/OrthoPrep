@@ -125,7 +125,7 @@ then
         else
             echo "Using ${control_file} for specific comparisons"
             run_mode="custom"
-            fasta_file_list=$(cut -f1,2 "${control_file}" | perl -pe 's/\t/\n/' | sort -V | uniq | grep -v ^$)
+            fasta_file_list=$(cut -f1,2 ${control_file} | perl -pe 's/\t/\n/' | sort -V | uniq | grep -v ^$)
             for fasta_file in ${fasta_file_list}
             do
                 if [ ! -s "${fasta_dir}/${fasta_file}" ]
@@ -134,9 +134,9 @@ then
                     exit 0
                 fi
             done
-            frac_list=$(cut -f3,4 "${control_file}")
+            frac_list=$(cut -f3,4 ${control_file})
             frac_count=$(echo "${frac_list}" | awk 'BEGIN{FS="\t"}{if($1>=0 && $1<=1 && $2>=0 && $2<=1){print $0 FS NR}}' | wc -l)
-            comp_num=$(cat "${control_file}" | wc -l)
+            comp_num=$(cat ${control_file} | wc -l)
             if [ ! "${comp_num}" -eq "${frac_count}" ]
             then
                 echo "Invalid fraction values. Exiting"
@@ -181,11 +181,13 @@ then
 else
     cmd_str=$(echo "${cmd_base}" | perl -pe 's/\"//' | awk '{print $1".*"$2}')
 fi
-cur_date=$(date +%h%d)
+of_month=$(date +%h | cut -c1-3)
+of_day=$(date +%d | cut -c1-2)
+of_date="${of_month}${of_day}"
 cur_dir=$(pwd)
 uuid=$(uuidgen | cut -d- -f5 )
 prep_date=$(date +%Y-%m-%d)
-of_dir="${fasta_dir}/OrthoFinder/Results_${cur_date}/WorkingDirectory"
+of_dir="${fasta_dir}/OrthoFinder/Results_${of_date}/WorkingDirectory"
 of_tmp_dir="${fasta_dir}/${uuid}"
 prep_dir="${cur_dir}/OrthoPrep-${prep_date}"
 bckp_dir="${prep_dir}/bckp"
@@ -195,7 +197,7 @@ tmp_dir="${prep_dir}/tmp"
 log_dir="${prep_dir}/logs"
 log_file="OrthoPrep-${prep_date}.log"
 log_file="${log_dir}/${log_file}"
-mkdir -p "${prep_dir}" "${tmp_dir}" "${bckp_dir}" "${lcr_dir}" "${log_dir}" "${mask_dir}"
+mkdir -p ${prep_dir} ${tmp_dir} ${bckp_dir} ${lcr_dir} ${log_dir} ${mask_dir}
 if [ -d "${fasta_dir}/OrthoFinder" ]
 then
     echo "The folder ${fasta_dir}/OrthoFinder will be temporarily renamed to ${of_tmp_dir}"
@@ -231,15 +233,15 @@ command_list=$(${orthofinder_cmd} -S ${search_method} -op -f ${fasta_dir} 2>> ${
 command_list=$(echo "${command_list}" | sed -e "s|${of_dir}|${prep_dir}|g")
 echo "${command_list}" > ${log_dir}/diamond_commands.txt
 num_commands=$(echo "${command_list}" | wc -l)
-cp  "${of_dir}"/Species*.fa \
-    "${of_dir}"/SequenceIDs.txt \
-    "${of_dir}"/SpeciesIDs.txt \
-    "${of_dir}"/${search_method}DBSpecies*.dmnd \
-    "${bckp_dir}"
-cp  "${of_dir}"/Species*.fa \
-    "${of_dir}"/SequenceIDs.txt \
-    "${of_dir}"/SpeciesIDs.txt \
-    "${prep_dir}"
+cp  ${of_dir}/Species*.fa \
+    ${of_dir}/SequenceIDs.txt \
+    ${of_dir}/SpeciesIDs.txt \
+    ${of_dir}/${search_method}DBSpecies*.dmnd \
+    ${bckp_dir}
+cp  ${of_dir}/Species*.fa \
+    ${of_dir}/SequenceIDs.txt \
+    ${of_dir}/SpeciesIDs.txt \
+    ${prep_dir}
 if [ $? -eq 0 ]
 then
     rm -rf ${fasta_dir}/OrthoFinder
@@ -248,11 +250,12 @@ then
         mv ${of_tmp_dir} ${fasta_dir}/OrthoFinder
     fi
 fi
-species_count=$(cat "${prep_dir}/SpeciesIDs.txt" | wc -l)
-fasta_count=$(ls "${prep_dir}" | grep -c ".fa"$ )
+species_count=$(cat ${prep_dir}/SpeciesIDs.txt | wc -l)
+fasta_count=$(ls ${prep_dir} | grep -c ".fa"$ )
 if [ "${species_count}" -eq "${fasta_count}" ]
 then
     echo "Step 2. Preprocessing sequence files" | tee -a ${log_file}
+    echo "op_get_eff_len.sh ${prep_dir} ${threads} ${masking} ${eff_len}" | tee -a ${log_file}
     op_get_eff_len.sh ${prep_dir} ${threads} ${masking} ${eff_len}
     if [ ! $? -eq 0 ]
     then
