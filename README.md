@@ -1,4 +1,4 @@
-[![DOI](https://zenodo.org/badge/696297022.svg)](https://doi.org/10.5281/zenodo.14960677)
+[![DOI](https://zenodo.org/badge/github/1518339977.svg)](https://doi.org/10.5281/zenodo.25799645)
 
 # OrthoPrep
 
